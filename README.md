@@ -16,4 +16,11 @@ While it is recommended that you play with the default setting first for the int
 - Configurable time limit, target levels, skip penalty, and rated / platformer filter
 
 ## Special Thanks
-**Alphalaneous** & **Cheesworks** for the inspiration of this mod.
+[<ins>**Alphalaneous**</ins>](https://github.com/Alphalaneous) & [<ins>**Cheesworks**</ins>](https://github.com/Cheeseworks) for the inspiration of this mod.
+
+## Showcase
+<img width="1920" height="1080" alt="GeometryDash_I53koQe0V0" src="https://github.com/user-attachments/assets/dcfd0f4b-66a7-4fb7-b1c4-d8015fa8adbd" />
+<img width="1920" height="1080" alt="GeometryDash_qNXxcrBfIh" src="https://github.com/user-attachments/assets/5dcd54e5-cd9a-4b36-b9d7-46ce2719c603" />
+<img width="1920" height="1080" alt="GeometryDash_vuyqi9mNP5" src="https://github.com/user-attachments/assets/50766c7c-ece4-4940-b5be-155c2ae6213d" />
+<img width="1920" height="1080" alt="GeometryDash_w8uGjQvfvA" src="https://github.com/user-attachments/assets/3911c068-660e-489b-998a-bf98f22cebbc" />
+<img width="1920" height="1080" alt="GeometryDash_tQDbZSAjkH" src="https://github.com/user-attachments/assets/62c17d31-5a3d-4774-b597-388738546986" />
