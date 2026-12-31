@@ -1,0 +1,127 @@
+{
+    "geode": "6.2.0",
+    "gd": {
+        "win": "2.2091"
+    },
+    "id": "im-really-sorry.random-tab-marathon",
+    "name": "RANDOM TAB MARATHON",
+    "version": "v1.0.0",
+    "developer": "Im-Really-Sorry",
+    "description": "A speedrun-style marathon gamemode: 2 hours to beat 200 levels.",
+    "tags": [
+        "gamemode",
+        "online",
+        "interface"
+    ],
+    "dependencies": {
+        "geode.node-ids": ">=v1.25.1",
+        "raydeeux.pages_api": ">=v1.4.17",
+        "alphalaneous.random_tab": ">=v2.2.2"
+    },
+    "resources": {
+        "files": [
+            "resources/*.png"
+        ]
+    },
+    "settings": {
+        "run-settings-header": {
+            "type": "title",
+            "name": "Run Settings"
+        },
+        "time-limit-hours": {
+            "type": "float",
+            "name": "Time Limit (Hours)",
+            "description": "Total time allowed for a marathon run before Game Over.",
+            "default": 2.0,
+            "min": 0.1,
+            "max": 24.0,
+            "control": {
+                "input": true,
+                "slider": true,
+                "slider-step": 0.25,
+                "arrows": true,
+                "arrow-step": 0.25
+            }
+        },
+        "target-levels": {
+            "type": "int",
+            "name": "Target Levels",
+            "description": "Required amount of levels to beat to complete the marathon.",
+            "default": 200,
+            "min": 1,
+            "max": 1000
+        },
+        "skip-penalty-minutes": {
+            "type": "float",
+            "name": "Skip Penalty (Minutes)",
+            "description": "Minutes added to your elapsed run time when skipping a rolled level.",
+            "default": 7.0,
+            "min": 0.0,
+            "max": 120.0,
+            "control": {
+                "input": true,
+                "slider": true,
+                "slider-step": 1.0,
+                "arrows": true,
+                "arrow-step": 1.0
+            }
+        },
+        "rated-only": {
+            "type": "bool",
+            "name": "Rated Levels Only",
+            "description": "When rolling random levels, only pick from star-rated levels.",
+            "default": false
+        },
+        "exclude-platformers": {
+            "type": "bool",
+            "name": "Exclude Platformer Levels",
+            "description": "Excludes platformer levels from the random pool.",
+            "default": false
+        },
+        "pause-between-levels": {
+            "type": "bool",
+            "name": "Pause Timer in Level Menu",
+            "description": "Keep the marathon timer paused while viewing the rolled level between levels.",
+            "default": true
+        },
+        "open-level-page": {
+            "type": "bool",
+            "name": "Open Level Page Before Playing",
+            "description": "View the rolled level's page before playing instead of jumping straight into gameplay.",
+            "default": true
+        },
+        "save-played-levels": {
+            "type": "bool",
+            "name": "Save Played Levels",
+            "description": "Automatically save rolled levels to your Saved Levels folder.",
+            "default": false
+        },
+        "timer-settings-header": {
+            "type": "title",
+            "name": "Timer Settings"
+        },
+        "timer-scale": {
+            "type": "float",
+            "name": "Timer Scale",
+            "description": "Scale size of the in-level marathon timer and splits.",
+            "default": 1.0,
+            "min": 0.4,
+            "max": 2.0,
+            "control": {
+                "input": true,
+                "slider": true,
+                "slider-step": 0.05,
+                "arrows": true,
+                "arrow-step": 0.05
+            }
+        },
+        "visible-splits": {
+            "type": "int",
+            "name": "Visible Split Rows",
+            "description": "Maximum number of previous level splits displayed under the main timer.",
+            "default": 5,
+            "min": 1,
+            "max": 15
+        }
+    }
+}
