@@ -8,7 +8,6 @@ While it is recommended that you play with the default setting first for the int
 
 
 ## Features
-------------------
 - Built in timer that automatically pauses and resumes on pause screens and endscreen
 - Automatic level rolls
 - Skip penalty that disables if penalty exceeds remaining time
@@ -17,5 +16,4 @@ While it is recommended that you play with the default setting first for the int
 - Configurable time limit, target levels, skip penalty, and rated / platformer filter
 
 ## Special Thanks
-------------------
 **Alphalaneous** & **Cheesworks** for the inspiration of this mod.
