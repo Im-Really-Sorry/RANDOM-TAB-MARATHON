@@ -18,5 +18,4 @@ While it is recommended that you play with the default setting first for the int
 
 ## Special Thanks
 ------------------
-
 **Alphalaneous** & **Cheesworks** for the inspiration of this mod.
