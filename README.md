@@ -1,6 +1,6 @@
 # RANDOM TAB MARATHON
 
-**2 hours. 200 levels. How far will you climb?**
+### _**2 hours. 200 levels. How far will you climb?**_
 
 The <ins>**RANDOM TAB MARATHON**</ins> is a self-imposed challenge inspired by the speedrun category [“Randomized Testing Initiative”](https://www.speedrun.com/Spplice_Mods) from Portal 2. In this game, you have 2 hours to complete 200 randomly chosen levels. The goal is to complete as many levels as possible (or reach the coveted 200 levels mark if you can). Every level is randomly picked, so you never know what you’ll get next! Unlike the original speedrun category however, you are allowed to skip levels if the level you rolled is too hard for you. Do note that skipping levels will add 7 minutes to your timer, so choose wisely on which levels you skip or not!
 
