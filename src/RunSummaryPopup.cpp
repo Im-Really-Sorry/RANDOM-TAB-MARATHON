@@ -6,6 +6,36 @@
 using namespace geode::prelude;
 
 namespace marathon {
+    // CCMenu subclass that ignores touches outside its parent ScrollLayer's visible rect
+    // so scrolled-out clickable rows never fire phantom clicks on long run lists.
+    class ClippedScrollMenu : public CCMenu {
+    public:
+        CCNode* m_clipNode = nullptr;
+
+        static ClippedScrollMenu* create(CCNode* clipNode) {
+            auto ret = new ClippedScrollMenu();
+            if (ret && ret->init()) {
+                ret->m_clipNode = clipNode;
+                ret->autorelease();
+                return ret;
+            }
+            delete ret;
+            return nullptr;
+        }
+
+        bool ccTouchBegan(CCTouch* touch, CCEvent* event) override {
+            if (m_clipNode) {
+                CCPoint local = m_clipNode->convertTouchToNodeSpace(touch);
+                CCSize s = m_clipNode->getContentSize();
+                CCRect bounds(0.f, 0.f, s.width, s.height);
+                if (!bounds.containsPoint(local)) {
+                    return false;
+                }
+            }
+            return CCMenu::ccTouchBegan(touch, event);
+        }
+    };
+
     RunSummaryPopup* RunSummaryPopup::create(RunRecord const& record) {
         auto ret = new RunSummaryPopup();
         if (ret && ret->init(record)) {
@@ -46,6 +76,7 @@ namespace marathon {
             m_mainLayer->addChild(pbLbl);
         }
 
+        // Scrollable list of played levels: Level Name | Creator | Status | Time
         auto* listBg = NineSlice::create("square02b_001.png");
         listBg->setColor({ 0, 0, 0 });
         listBg->setOpacity(95);
@@ -63,8 +94,9 @@ namespace marathon {
         float totalH = std::max(144.f, static_cast<float>(record.levels.size()) * rowH + 10.f);
         content->setContentSize({ 402.f, totalH });
 
-        auto* listMenu = CCMenu::create();
+        auto* listMenu = ClippedScrollMenu::create(scroll);
         listMenu->setPosition({ 0.f, 0.f });
+        listMenu->setContentSize({ 402.f, totalH });
         content->addChild(listMenu, 5);
 
         float y = totalH - 14.f;
@@ -82,6 +114,7 @@ namespace marathon {
                     ? ccColor3B{ 80, 255, 100 }
                     : (lvl.skipped ? ccColor3B{ 255, 190, 60 } : ccColor3B{ 255, 85, 85 });
 
+                // 1. Level Name label rendered directly on content
                 auto* nameLbl = Label::create(
                     fmt::format("{}. {}", i + 1, lvl.levelName),
                     assets::kSmallFont
@@ -93,12 +126,14 @@ namespace marathon {
                 content->addChild(nameLbl, 2);
 
                 CCSize nameSize = nameLbl->getScaledContentSize();
-                float nameW = std::max(16.f, nameSize.width);
-                float nameH = std::max(12.f, nameSize.height + 2.f);
+                float nameW = std::min(140.f, std::max(16.f, nameSize.width));
+                float nameH = std::min(rowH - 2.f, std::max(12.f, nameSize.height + 2.f));
 
                 int levelID = lvl.levelID;
                 auto* nameHit = CCNode::create();
                 nameHit->setContentSize({ nameW, nameH });
+                nameHit->setAnchorPoint({ 0.f, 0.5f });
+                nameHit->ignoreAnchorPointForPosition(false);
                 auto* nameBtn = CCMenuItemExt::createSpriteExtra(nameHit, [levelID](CCMenuItemSpriteExtra*) {
                     if (levelID <= 0) return;
                     if (auto* saved = GameLevelManager::sharedState()->getSavedLevel(levelID)) {
@@ -112,11 +147,13 @@ namespace marathon {
                         );
                     }
                 });
+                nameBtn->setContentSize({ nameW, nameH });
                 nameBtn->ignoreAnchorPointForPosition(false);
                 nameBtn->setAnchorPoint({ 0.f, 0.5f });
                 nameBtn->setPosition({ 8.f, y });
                 listMenu->addChild(nameBtn);
 
+                // 2. Creator Name label rendered directly on content
                 std::string creatorText = lvl.creatorName.empty() ? "Unknown" : lvl.creatorName;
                 auto* creatorLbl = Label::create(creatorText, assets::kSmallFont);
                 creatorLbl->setAnchorPoint({ 0.f, 0.5f });
@@ -126,12 +163,14 @@ namespace marathon {
                 content->addChild(creatorLbl, 2);
 
                 CCSize creatorSize = creatorLbl->getScaledContentSize();
-                float creatorW = std::max(16.f, creatorSize.width);
-                float creatorH = std::max(12.f, creatorSize.height + 2.f);
+                float creatorW = std::min(104.f, std::max(16.f, creatorSize.width));
+                float creatorH = std::min(rowH - 2.f, std::max(12.f, creatorSize.height + 2.f));
 
                 int accountID = lvl.accountID;
                 auto* creatorHit = CCNode::create();
                 creatorHit->setContentSize({ creatorW, creatorH });
+                creatorHit->setAnchorPoint({ 0.f, 0.5f });
+                creatorHit->ignoreAnchorPointForPosition(false);
                 auto* creatorBtn = CCMenuItemExt::createSpriteExtra(creatorHit, [accountID, creatorText](CCMenuItemSpriteExtra*) {
                     if (accountID > 0) {
                         ProfilePage::create(accountID, false)->show();
@@ -142,11 +181,13 @@ namespace marathon {
                         );
                     }
                 });
+                creatorBtn->setContentSize({ creatorW, creatorH });
                 creatorBtn->ignoreAnchorPointForPosition(false);
                 creatorBtn->setAnchorPoint({ 0.f, 0.5f });
                 creatorBtn->setPosition({ 156.f, y });
                 listMenu->addChild(creatorBtn);
 
+                // 3. Status column
                 auto* statusLbl = Label::create(status, assets::kBodyFont);
                 statusLbl->setAnchorPoint({ 0.5f, 0.5f });
                 statusLbl->setPosition({ 296.f, y });
@@ -154,6 +195,7 @@ namespace marathon {
                 statusLbl->setColor(statusColor);
                 content->addChild(statusLbl, 2);
 
+                // 4. Time column
                 auto* timeLbl = Label::create(
                     assets::formatTime(lvl.levelTime, true),
                     assets::kSmallFont

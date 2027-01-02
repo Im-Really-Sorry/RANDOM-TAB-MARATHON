@@ -5,7 +5,11 @@
 #include <string>
 
 namespace marathon::assets {
-
+    // -------------------------------------------------------------------------
+    // Custom PNGs bundled in resources/ (declared under mod.json -> resources.files).
+    // Loaded directly via Geode's expanded mod resource path; if a file fails to load,
+    // each helper automatically falls back to vanilla GD art.
+    // -------------------------------------------------------------------------
     inline constexpr const char* kSearchMarathonBtn = "marathon_search_btn.png";
     inline constexpr const char* kMenuTitle         = "menu_title.png";
     inline constexpr const char* kMenuBackground    = "menu_bg.png";
@@ -14,7 +18,10 @@ namespace marathon::assets {
     inline constexpr const char* kBtnStatistics     = "btn_statistics.png";
     inline constexpr const char* kSkipLevelBtn      = "skip_level_btn.png";
     inline constexpr const char* kGameOverGraphic   = "game_over_text.png";
+    inline constexpr const char* kBtnPinRun         = "pin-profile-btn.png";
+    inline constexpr const char* kBtnUnpinRun       = "unpin-profile-btn.png";
 
+    // Fonts (swap these paths if you add custom bitmap fonts to resources/)
     inline constexpr const char* kTitleFont = "bigFont.fnt";
     inline constexpr const char* kBodyFont  = "bigFont.fnt";
     inline constexpr const char* kSmallFont = "chatFont.fnt";
@@ -30,6 +37,8 @@ namespace marathon::assets {
         return nullptr;
     }
 
+    // Loads a mod-bundled custom sprite scaled to targetHeight (in GD points),
+    // otherwise falls back to a GD sprite frame with fallbackScale.
     inline cocos2d::CCSprite* createSpriteOrFallback(
         char const* customName,
         char const* fallbackFrame,
@@ -44,7 +53,7 @@ namespace marathon::assets {
             }
             return spr;
         }
-
+        // Vanilla GD fallback
         auto* fallback = cocos2d::CCSprite::createWithSpriteFrameName(fallbackFrame);
         if (!fallback) {
             fallback = cocos2d::CCSprite::create(fallbackFrame);
@@ -55,6 +64,8 @@ namespace marathon::assets {
         return fallback;
     }
 
+    // Loads a custom sprite if bundled (scaled to customTargetHeight when > 0),
+    // otherwise creates a standard GD ButtonSprite.
     inline cocos2d::CCNode* createButtonOrFallback(
         char const* customName,
         char const* buttonText,
@@ -80,6 +91,8 @@ namespace marathon::assets {
         );
     }
 
+    // Loads a custom title graphic if bundled (scaled to customTargetHeight when > 0),
+    // otherwise creates a styled geode::Label.
     inline cocos2d::CCNode* createTitleOrFallback(
         char const* customName,
         std::string const& text,
@@ -100,6 +113,7 @@ namespace marathon::assets {
         return label;
     }
 
+    // Helper for formatting elapsed/split times cleanly.
     inline std::string formatTime(double seconds, bool showCentiseconds = true) {
         if (seconds < 0.0) seconds = 0.0;
         int totalCentis = static_cast<int>(seconds * 100.0 + 0.5);
@@ -121,6 +135,7 @@ namespace marathon::assets {
         return fmt::format("{}:{:02}", mins, secs);
     }
 
+    // LiveSplit-style delta formatter: positive (+) = losing time (behind PB), negative (-) = gaining time (ahead of PB)
     inline std::string formatDelta(double deltaSeconds) {
         char sign = deltaSeconds >= 0.0 ? '+' : '-';
         double absVal = std::abs(deltaSeconds);

@@ -13,15 +13,18 @@
 using namespace geode::prelude;
 using namespace marathon;
 
+// -----------------------------------------------------------------------------
+// 1. Add the "Marathon" button next to Random Tab inside LevelSearchLayer
+// -----------------------------------------------------------------------------
 class $modify(MarathonSearchLayer, LevelSearchLayer) {
     static void onModify(auto& self) {
-
+        // Run after alphalaneous.random_tab so we can place our button directly beside it
         (void)self.setHookPriority("LevelSearchLayer::init", Priority::Late);
     }
 
     bool init(int type) {
         if (!LevelSearchLayer::init(type)) return false;
-        if (type != 0) return true;
+        if (type != 0) return true; // Only show Marathon button on level search, not lists search
 
         CCNode* quickSearchMenu = this->getChildByIDRecursive("quick-search-menu");
         if (!quickSearchMenu) {
@@ -58,6 +61,9 @@ class $modify(MarathonSearchLayer, LevelSearchLayer) {
     }
 };
 
+// -----------------------------------------------------------------------------
+// 2. Handle back button on a rolled level's LevelInfoLayer page
+// -----------------------------------------------------------------------------
 class $modify(MarathonLevelInfoLayer, LevelInfoLayer) {
     void onBack(CCObject* sender) {
         auto& mgr = MarathonManager::get();
@@ -76,6 +82,9 @@ class $modify(MarathonLevelInfoLayer, LevelInfoLayer) {
     }
 };
 
+// -----------------------------------------------------------------------------
+// 3. Attach LiveSplit-style timer overlay ONLY during marathon runs
+// -----------------------------------------------------------------------------
 class $modify(MarathonPlayLayer, PlayLayer) {
     bool init(GJGameLevel* level, bool dontCreateObjects) {
         if (!PlayLayer::init(level, dontCreateObjects)) return false;
@@ -97,7 +106,7 @@ class $modify(MarathonPlayLayer, PlayLayer) {
             if (level && Mod::get()->getSettingValue<bool>("save-played-levels")) {
                 auto* glm = GameLevelManager::sharedState();
                 glm->saveLevel(level);
-
+                // Place newly saved level at the top of the Saved Levels list
                 int maxIdx = 0;
                 if (glm->m_onlineLevels) {
                     for (auto [key, obj] : CCDictionaryExt<std::string, GJGameLevel*>(glm->m_onlineLevels)) {
@@ -158,6 +167,10 @@ class $modify(MarathonPlayLayer, PlayLayer) {
     }
 };
 
+// -----------------------------------------------------------------------------
+// 4. Intercept GameManager::returnToLastScene so quitting a marathon level
+//    returns to MarathonLayer instead of GD's MenuLayer
+// -----------------------------------------------------------------------------
 class $modify(MarathonGameManager, GameManager) {
     void returnToLastScene(GJGameLevel* level) {
         auto& mgr = MarathonManager::get();
@@ -169,7 +182,7 @@ class $modify(MarathonGameManager, GameManager) {
             mgr.setTimerPaused(true);
 
             if (beatLevel || !level) {
-
+                // Beating a level or finishing via Game Over: return to Marathon menu
                 mgr.setViewingMarathonLevelPage(false);
                 if (mgr.isRunActive()) {
                     mgr.setAutoOpenRolledPopup(true);
@@ -185,7 +198,8 @@ class $modify(MarathonGameManager, GameManager) {
                     CCTransitionFade::create(0.3f, MarathonLayer::scene())
                 );
             } else {
-
+                // Leaving a level mid-play: return to its LevelInfoLayer page first;
+                // going Back from there returns to MarathonLayer with RolledLevelPopup open.
                 mgr.setViewingMarathonLevelPage(true);
                 CCDirector::sharedDirector()->replaceScene(
                     CCTransitionFade::create(0.3f, LevelInfoLayer::scene(level, false))
@@ -197,6 +211,9 @@ class $modify(MarathonGameManager, GameManager) {
     }
 };
 
+// -----------------------------------------------------------------------------
+// 5. Resume timer when closing PauseLayer during a marathon run
+// -----------------------------------------------------------------------------
 class $modify(MarathonPauseLayer, PauseLayer) {
     void unpauseMarathonTimer() {
         auto& mgr = MarathonManager::get();
@@ -231,6 +248,9 @@ class $modify(MarathonPauseLayer, PauseLayer) {
     }
 };
 
+// -----------------------------------------------------------------------------
+// 6. Keep timer paused on EndLevelLayer
+// -----------------------------------------------------------------------------
 class $modify(MarathonEndLevelLayer, EndLevelLayer) {
     void customSetup() {
         EndLevelLayer::customSetup();

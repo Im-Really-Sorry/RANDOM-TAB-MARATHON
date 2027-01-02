@@ -148,7 +148,7 @@ namespace marathon {
 
     void MarathonManager::abandonRun() {
         if (!m_runActive) return;
-
+        // Save partial run only if the player played/skipped at least one level
         if (!m_currentSplits.empty() || m_currentLevel != nullptr) {
             finishRun(false, false);
         } else {
@@ -163,6 +163,7 @@ namespace marathon {
     void MarathonManager::finishRun(bool completedGoal, bool timedOut) {
         if (!m_runActive) return;
 
+        // Record the in-progress level if it hasn't been logged yet
         if (m_currentLevel && (m_currentLevelTime > 0.0 || timedOut)) {
             LevelSplit split;
             split.levelID = m_currentLevel->m_levelID.value();
@@ -183,6 +184,7 @@ namespace marathon {
             isNewBest = true;
         }
 
+        // Update personal best cumulative split times for cleared levels
         size_t clearedIdx = 0;
         for (auto const& s : m_currentSplits) {
             if (!s.completed) continue;
@@ -226,8 +228,21 @@ namespace marathon {
         return out;
     }
 
+    void MarathonManager::toggleRunPinned(size_t index) {
+        if (index >= m_saveData.history.size()) return;
+        m_saveData.history[index].pinned = !m_saveData.history[index].pinned;
+        saveSaveData();
+    }
+
     void MarathonManager::clearHistory() {
-        m_saveData.history.clear();
+        // Keep pinned runs while clearing unpinned history and resetting PB stats
+        std::vector<RunRecord> kept;
+        for (auto const& r : m_saveData.history) {
+            if (r.pinned) {
+                kept.push_back(r);
+            }
+        }
+        m_saveData.history = std::move(kept);
         m_saveData.bestSplits.clear();
         m_saveData.bestStreak = 0;
         saveSaveData();
@@ -332,7 +347,8 @@ namespace marathon {
         m_timerPaused = true;
 
         if (playLayer) {
-
+            // Freeze PlayLayer gameplay and input immediately while keeping the overlay
+            // animating on the running scene (do not spawn PauseLayer).
             playLayer->pauseSchedulerAndActions();
             playLayer->setTouchEnabled(false);
             playLayer->setKeypadEnabled(false);
@@ -385,7 +401,8 @@ namespace marathon {
                         audio->stopAllMusic(true);
                         audio->stopAllEffects();
                     }
-
+                    // Route through PlayLayer::onQuit() so GD runs full cleanup instead
+                    // of leaving orphaned PlayLayer state (avoids Trail Pro Max crash).
                     m_returnToMarathon = true;
                     m_lastLevelCompleted = true;
                     if (auto* pl = PlayLayer::get()) {
@@ -417,25 +434,30 @@ namespace marathon {
         bool ratedOnly = Mod::get()->getSettingValue<bool>("rated-only");
 
         if (ratedOnly) {
-
+            // Pass SearchType::Awarded directly to GJSearchObject::create so GD's server
+            // queries ALL star-rated levels from 2.2 all the way back to 1.0 (10 per page).
+            // Once setupPageInfo gives us the live total count, sample uniformly across
+            // every single page so obscure 1.0-2.1 rated levels have equal odds.
             int maxPage = (m_knownRatedTotal > 100) ? (m_knownRatedTotal / 10 - 1) : 4000;
             int randomPage = utils::random::generate<int>(0, std::max(0, maxPage));
             auto* search = GJSearchObject::create(SearchType::Awarded);
             search->m_page = randomPage;
             glm->getOnlineLevels(search);
         } else {
-
+            // True era-balanced random level ID rolling (GD 1.0 through 2.2) using
+            // getGJLevels21 type=26 (exact ID list). We pick random IDs across all eras
+            // in one request so the server returns real, obscure levels spanning 1.0 to 2.2.
             struct EraRange { int minID; int maxID; };
             static constexpr EraRange kEras[] = {
-                { 128,        2811167   },
-                { 2811168,    11020437  },
-                { 11020438,   28356242  },
-                { 28356243,   97453699  },
-                { 97453700,   154884195 }
+                { 128,        2811167   }, // 1.0 - 1.8
+                { 2811168,    11020437  }, // 1.9
+                { 11020438,   28356242  }, // 2.0
+                { 28356243,   97453699  }, // 2.1
+                { 97453700,   154884195 }  // 2.2
             };
 
             std::string idList;
-
+            // Pick 25 random IDs evenly distributed across all 5 era buckets
             for (int i = 0; i < 25; ++i) {
                 auto const& era = kEras[i % 5];
                 int id = utils::random::generate<int>(era.minID, era.maxID);
@@ -443,13 +465,16 @@ namespace marathon {
                 idList += std::to_string(id);
             }
 
+            // SearchType 26 = multi-ID lookup on GD's server (avoids Downloaded/Magic/Recent bias)
             auto* search = GJSearchObject::create(static_cast<SearchType>(26), idList);
             glm->getOnlineLevels(search);
         }
     }
 
     void MarathonManager::setupPageInfo(std::string info, char const* key) {
-
+        // GD sends page info as "total:offset:pageSize" (e.g. "42150:120:10").
+        // Store the exact rated-level total when rolling rated levels so every era
+        // from 1.0 to 2.2 is sampled uniformly.
         if (!m_isRolling) return;
         if (!Mod::get()->getSettingValue<bool>("rated-only")) return;
 
@@ -484,7 +509,7 @@ namespace marathon {
         }
 
         bool excludePlat = Mod::get()->getSettingValue<bool>("exclude-platformers");
-
+        // Prefer a level not yet seen in this marathon run (and honoring exclude-platformers)
         std::vector<GJGameLevel*> candidates;
         candidates.reserve(levels->count());
         for (auto* lvl : CCArrayExt<GJGameLevel*>(levels)) {

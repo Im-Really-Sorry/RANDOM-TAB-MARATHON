@@ -11,22 +11,23 @@ namespace marathon {
         std::string levelName;
         std::string creatorName;
         int accountID = 0;
-        double levelTime = 0.0;
-        double cumulativeTime = 0.0;
+        double levelTime = 0.0;        // Time spent on this level
+        double cumulativeTime = 0.0;   // Total run time when cleared/skipped
         bool skipped = false;
         bool completed = false;
     };
 
     struct RunRecord {
-        std::string timestamp;
-        int streak = 0;
+        std::string timestamp;         // e.g. "2026-12-30 14:30"
+        int streak = 0;                // Levels beaten in this run
         int skipsUsed = 0;
         int targetLevels = 200;
         double timeLimitSeconds = 7200.0;
         double totalTimeSeconds = 0.0;
-        bool completedGoal = false;
+        bool completedGoal = false;    // Beat all targetLevels before timeout
         bool timedOut = false;
         bool isNewBestStreak = false;
+        bool pinned = false;
         std::vector<LevelSplit> levels;
     };
 
@@ -90,6 +91,7 @@ struct matjson::Serialize<marathon::RunRecord> {
         r.completedGoal = value["completedGoal"].asBool().unwrapOr(false);
         r.timedOut = value["timedOut"].asBool().unwrapOr(false);
         r.isNewBestStreak = value["isNewBestStreak"].asBool().unwrapOr(false);
+        r.pinned = value["pinned"].asBool().unwrapOr(false);
         if (auto levelsRes = value["levels"].as<std::vector<marathon::LevelSplit>>(); levelsRes) {
             r.levels = levelsRes.unwrap();
         }
@@ -107,6 +109,7 @@ struct matjson::Serialize<marathon::RunRecord> {
             { "completedGoal", r.completedGoal },
             { "timedOut", r.timedOut },
             { "isNewBestStreak", r.isNewBestStreak },
+            { "pinned", r.pinned },
             { "levels", r.levels }
         });
     }

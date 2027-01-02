@@ -23,6 +23,7 @@ namespace marathon {
         this->ignoreAnchorPointForPosition(false);
         this->setContentSize({ 200.f, 140.f });
 
+        // Top big timer (matching Timer.jpg concept art)
         m_mainTimerLabel = Label::create("0:00.00", assets::kBodyFont);
         m_mainTimerLabel->setAnchorPoint({ 0.f, 1.f });
         m_mainTimerLabel->setPosition({ 0.f, 140.f });
@@ -30,6 +31,7 @@ namespace marathon {
         m_mainTimerLabel->setAlignment(Label::Alignment::Left);
         this->addChild(m_mainTimerLabel);
 
+        // Container aligned directly at origin; split rows start right beneath the big timer
         m_splitsContainer = CCNode::create();
         m_splitsContainer->setPosition({ 0.f, 0.f });
         m_splitsContainer->setContentSize({ 200.f, 114.f });
@@ -62,14 +64,15 @@ namespace marathon {
         double totalTime = mgr.getTotalTime();
         m_mainTimerLabel->setText(assets::formatTime(totalTime, true));
 
+        // Highlight green when ahead (gaining time vs PB), red when behind (losing time vs PB)
         if (auto delta = mgr.getCurrentDelta(); delta.has_value()) {
             if (delta.value() <= 0.0) {
-                m_mainTimerLabel->setColor({ 60, 255, 80 });
+                m_mainTimerLabel->setColor({ 60, 255, 80 });   // Green: gaining time
             } else {
-                m_mainTimerLabel->setColor({ 255, 65, 65 });
+                m_mainTimerLabel->setColor({ 255, 65, 65 });   // Red: losing time
             }
         } else {
-            m_mainTimerLabel->setColor({ 255, 255, 255 });
+            m_mainTimerLabel->setColor({ 255, 255, 255 });     // Neutral white: no PB yet
         }
 
         auto const& splits = mgr.getCurrentSplits();
@@ -85,9 +88,10 @@ namespace marathon {
 
         int startIdx = std::max(0, static_cast<int>(cleared.size()) - maxVisible);
         float rowHeight = 13.5f;
-
+        // Start directly beneath the big timer (top of m_splitsContainer = 114.f)
         float y = 114.f;
 
+        // Columns matching Timer.jpg: Level Name (left) | Delta (middle) | Split Time (right)
         for (int i = startIdx; i < static_cast<int>(cleared.size()); ++i) {
             auto const* s = cleared[i];
 
@@ -104,7 +108,7 @@ namespace marathon {
                 deltaLbl->setAnchorPoint({ 0.5f, 1.f });
                 deltaLbl->setPosition({ 114.f, y });
                 deltaLbl->setScale(0.34f);
-
+                // Positive (+) = behind/slower (Red), Negative (-) = ahead/faster (Green)
                 deltaLbl->setColor(d > 0.0 ? ccColor3B{ 255, 65, 65 } : ccColor3B{ 60, 255, 80 });
                 m_splitsContainer->addChild(deltaLbl);
             }
@@ -119,6 +123,7 @@ namespace marathon {
             y -= rowHeight;
         }
 
+        // Active (current) level row highlighted in cyan, matching Timer.jpg
         if (auto* cur = mgr.getCurrentLevel(); cur && mgr.isCurrentLevelAcknowledged()) {
             auto* curName = Label::create(cur->m_levelName, assets::kBodyFont);
             curName->setAnchorPoint({ 0.f, 1.f });

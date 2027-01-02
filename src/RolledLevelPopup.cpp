@@ -21,11 +21,13 @@ namespace marathon {
 
         auto size = m_mainLayer->getContentSize();
 
+        // Keep close X button at top-left (matching concept art)
         if (m_closeBtn) {
             m_closeBtn->setPosition({ 10.f, size.height - 10.f });
             m_buttonMenu->setZOrder(20);
         }
 
+        // Top-right button to start a new run (with warning confirmation)
         if (auto* newRunSpr = CCSprite::createWithSpriteFrameName("GJ_updateBtn_001.png")) {
             newRunSpr->setScale(0.7f);
             auto* newRunBtn = CCMenuItemExt::createSpriteExtra(newRunSpr, [this](CCMenuItemSpriteExtra*) {
@@ -57,6 +59,7 @@ namespace marathon {
             m_buttonMenu->addChild(newRunBtn);
         }
 
+        // Container that will hold the DailyLevelNode
         m_cardContainer = CCNode::create();
         m_cardContainer->setPosition({ size.width / 2.f, size.height - 72.f });
         m_cardContainer->setContentSize({ 360.f, 110.f });
@@ -69,6 +72,7 @@ namespace marathon {
         m_statusLabel->setScale(0.45f);
         m_mainLayer->addChild(m_statusLabel, 6);
 
+        // Streak & Best Streak labels
         m_timeRemainingLabel = Label::create("", assets::kSmallFont);
         m_timeRemainingLabel->setPosition({ size.width / 2.f, 116.f });
         m_timeRemainingLabel->setScale(0.65f);
@@ -85,6 +89,7 @@ namespace marathon {
         m_bestStreakLabel->setScale(0.55f);
         m_mainLayer->addChild(m_bestStreakLabel);
 
+        // Skip Level button at bottom (RED when available, GRAY when unavailable)
         auto* skipNode = assets::createButtonOrFallback(
             assets::kSkipLevelBtn,
             "Skip Level",
@@ -134,6 +139,7 @@ namespace marathon {
             ));
         }
 
+        // Swap Skip Level button between RED (GJ_button_06.png) and GRAY (GJ_button_04.png)
         if (m_skipBtn) {
             bool allowed = mgr.canSkipLevel() && !m_downloading;
             m_skipBtn->setEnabled(allowed);
@@ -177,13 +183,18 @@ namespace marathon {
 
         m_statusLabel->setVisible(false);
 
+        // Render the rolled level using GD's native DailyLevelNode
+        // DailyLevelNode::init dereferences page->m_type without null-checking page.
+        // Allocate a lightweight DailyLevelPage (without running DailyLevelPage::init)
+        // so there is no crash and no extra online Daily level request.
         if (!m_dummyDailyPage) {
             auto* dummy = new DailyLevelPage();
             dummy->m_type = GJTimedLevelType::Daily;
             m_dummyDailyPage = dummy;
             dummy->release();
         }
-
+        // Temporarily mask m_normalPercent and m_dailyID during DailyLevelNode::create
+        // so beaten levels don't spawn the Daily reward "CLAIM" state.
         int savedNormalPct = level->m_normalPercent.value();
         int savedDailyID = level->m_dailyID.value();
         level->m_normalPercent = 0;
@@ -192,12 +203,13 @@ namespace marathon {
         level->m_normalPercent = savedNormalPct;
         level->m_dailyID = savedDailyID;
         if (dailyNode) {
-
+            // If GD still created a completed-daily card (via GameStatsManager), remember the CLAIM slot
+            // so we can place the Play button in the normal far-right position and restore the blue bg.
             if (auto* claimBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(dailyNode->getChildByIDRecursive("claim-button"))) {
                 claimBtn->setVisible(false);
                 claimBtn->setEnabled(false);
             }
-
+            // Force any green DailyLevelNode background panel (direct or nested) back to standard blue
             auto fixCardBgColor = [](CCNode* node, auto& self) -> void {
                 if (!node) return;
                 if (auto* s9 = typeinfo_cast<CCScale9Sprite*>(node)) {
@@ -215,6 +227,8 @@ namespace marathon {
             dailyNode->setPosition(m_cardContainer->getContentSize() / 2.f);
             m_cardContainer->addChild(dailyNode);
 
+            // Hide direct DailyLevelNode clutter overlays (crown, BONUS:, 3X, diamond icon, #0)
+            // without touching the inner LevelCell card contents.
             for (auto* child : CCArrayExt<CCNode*>(dailyNode->getChildren())) {
                 if (!child) continue;
                 std::string id = child->getID();
@@ -232,11 +246,16 @@ namespace marathon {
                 }
             }
 
+            // Rebind the built-in green Play button inside DailyLevelNode to our handler
+            // so it downloads the level if needed and honors the open-level-page setting.
+            // Hide DailyLevelNode's internal Play button so it can never shift or go off-screen
             if (auto* viewBtn = typeinfo_cast<CCMenuItemSpriteExtra*>(dailyNode->getChildByIDRecursive("view-button"))) {
                 viewBtn->setVisible(false);
                 viewBtn->setEnabled(false);
             }
 
+            // Place our Play button directly in the popup's own m_buttonMenu at a fixed
+            // spot on the right side of the card (immune to DailyLevelNode coordinate shifts).
             if (auto* playSpr = CCSprite::createWithSpriteFrameName("GJ_playBtn2_001.png")) {
                 auto size = m_mainLayer->getContentSize();
                 playSpr->setScale(0.62f);

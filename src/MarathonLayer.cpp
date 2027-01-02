@@ -50,6 +50,7 @@ namespace marathon {
         this->setKeypadEnabled(true);
         auto winSize = CCDirector::sharedDirector()->getWinSize();
 
+        // Seamless left-scrolling background (loaded directly via Geode's _spr macro)
         m_bg1 = CCSprite::create("menu_bg.png"_spr);
         m_bg2 = CCSprite::create("menu_bg.png"_spr);
         if (m_bg1 && m_bg2 && m_bg1->getContentSize().width > 0.f) {
@@ -79,6 +80,7 @@ namespace marathon {
             topLeftArt->removeFromParentAndCleanup(true);
         }
 
+        // Top-left back button (explicitly returns to Level Search page)
         auto* backMenu = CCMenu::create();
         backMenu->setPosition({ 0.f, 0.f });
         this->addChild(backMenu, 10);
@@ -90,6 +92,7 @@ namespace marathon {
         backBtn->setPosition({ 24.f, winSize.height - 22.f });
         backMenu->addChild(backBtn);
 
+        // Bottom-right info icon (rules popup)
         auto* infoSpr = CCSprite::createWithSpriteFrameName("GJ_infoIcon_001.png");
         auto* infoBtn = CCMenuItemExt::createSpriteExtra(infoSpr, [](CCMenuItemSpriteExtra*) {
             MDPopup::create("Random Tab Marathon", kRulesMarkdown, "OK")->show();
@@ -97,6 +100,7 @@ namespace marathon {
         infoBtn->setPosition({ winSize.width - 24.f, 24.f });
         backMenu->addChild(infoBtn);
 
+        // Top title ("RANDOM TAB\nMARATHON")
         auto* title = assets::createTitleOrFallback(
             assets::kMenuTitle,
             "RANDOM TAB\nMARATHON",
@@ -107,10 +111,12 @@ namespace marathon {
         title->setPosition({ winSize.width / 2.f, winSize.height - 68.f });
         this->addChild(title);
 
+        // Three main menu buttons: Settings (left), Play (middle, larger), Statistics (right)
         auto* menu = CCMenu::create();
         menu->setPosition({ winSize.width / 2.f, winSize.height / 2.f - 24.f });
         this->addChild(menu);
 
+        // Settings button
         auto* settingsSpr = assets::createSpriteOrFallback(assets::kBtnSettings, "GJ_optionsBtn_001.png", 1.35f, 76.f);
         auto* settingsBtn = CCMenuItemExt::createSpriteExtra(settingsSpr, [](CCMenuItemSpriteExtra*) {
             openSettingsPopup(Mod::get());
@@ -123,6 +129,7 @@ namespace marathon {
         settingsLbl->setScale(0.5f);
         menu->addChild(settingsLbl);
 
+        // Play button (middle, larger)
         auto* playSpr = assets::createSpriteOrFallback(assets::kBtnPlay, "GJ_playBtn2_001.png", 1.1f, 100.f);
         auto* playBtn = CCMenuItemExt::createSpriteExtra(playSpr, [](CCMenuItemSpriteExtra*) {
             auto& mgr = MarathonManager::get();
@@ -147,7 +154,7 @@ namespace marathon {
                         if (continueRun) {
                             m.restoreSavedRun();
                         } else {
-
+                            // Log the previous run to Statistics before starting fresh
                             m.abandonRun();
                             m.discardSavedRun();
                             m.startNewRun();
@@ -167,6 +174,7 @@ namespace marathon {
         playLbl->setScale(0.65f);
         menu->addChild(playLbl);
 
+        // Statistics button
         auto* statsSpr = assets::createSpriteOrFallback(assets::kBtnStatistics, "GJ_starsBtn_001.png", 1.35f, 76.f);
         auto* statsBtn = CCMenuItemExt::createSpriteExtra(statsSpr, [](CCMenuItemSpriteExtra*) {
             StatisticsPopup::create()->show();
@@ -179,6 +187,8 @@ namespace marathon {
         statsLbl->setScale(0.5f);
         menu->addChild(statsLbl);
 
+        // If we just exited from a Game Over / finished run, show the Run Summary popup automatically.
+        // Otherwise, if returning from a marathon level or its level page, reopen RolledLevelPopup.
         if (auto summary = MarathonManager::get().consumePendingSummary(); summary.has_value()) {
             this->runAction(CCSequence::create(
                 CCDelayTime::create(0.05f),

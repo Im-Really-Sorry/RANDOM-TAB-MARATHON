@@ -11,6 +11,7 @@ namespace marathon {
 
         void refreshUI();
 
+        // LevelDownloadDelegate
         void levelDownloadFinished(GJGameLevel* level) override;
         void levelDownloadFailed(int id) override;
 

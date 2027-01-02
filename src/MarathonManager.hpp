@@ -11,9 +11,11 @@ namespace marathon {
     public:
         static MarathonManager& get();
 
+        // Persistence
         void loadSaveData();
         void saveSaveData();
 
+        // Run lifecycle
         void startNewRun();
         void persistActiveRun();
         bool hasSavedActiveRun() const;
@@ -23,6 +25,7 @@ namespace marathon {
         void finishRun(bool completedGoal, bool timedOut);
         void tick(float dt);
 
+        // State queries
         bool isRunActive() const { return m_runActive; }
         bool isInMarathonPlay() const { return m_runActive && m_inMarathonPlay; }
         bool isTimerPaused() const { return m_timerPaused; }
@@ -39,11 +42,13 @@ namespace marathon {
         int getBestStreak() const { return m_saveData.bestStreak; }
         int getSkipsUsed() const { return m_skipsUsed; }
 
+        // Split helpers (LiveSplit comparison)
         std::optional<double> getBestSplitAt(size_t index) const;
-
+        // Returns delta (currentTime - pbTime): positive = behind/red, negative = ahead/green
         std::optional<double> getCurrentDelta() const;
         std::vector<LevelSplit> const& getCurrentSplits() const { return m_currentSplits; }
 
+        // Current rolled level
         GJGameLevel* getCurrentLevel() const { return m_currentLevel.data(); }
         void setInMarathonPlay(bool active) { m_inMarathonPlay = active; }
         void setTimerPaused(bool paused) { m_timerPaused = paused; }
@@ -64,17 +69,22 @@ namespace marathon {
             return val;
         }
 
+        // Actions
         void rollRandomLevel(std::function<void(GJGameLevel*, std::string const&)> callback = nullptr);
         bool canSkipLevel() const;
         bool skipCurrentLevel(std::function<void(GJGameLevel*, std::string const&)> onRolled = nullptr);
         void onCurrentLevelCompleted();
         void triggerGameOverSequence(PlayLayer* playLayer);
 
+        // Pending summary popup when returning to MarathonLayer
         std::optional<RunRecord> consumePendingSummary();
 
+        // History access
         std::vector<RunRecord> const& getHistory() const { return m_saveData.history; }
+        void toggleRunPinned(size_t index);
         void clearHistory();
 
+        // LevelManagerDelegate overrides (Geode v6 uses std::string instead of gd::string)
         void loadLevelsFinished(cocos2d::CCArray* levels, char const* key, int type) override;
         void loadLevelsFailed(char const* key, int type) override;
         void setupPageInfo(std::string info, char const* key) override;
